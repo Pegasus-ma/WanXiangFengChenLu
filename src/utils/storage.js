@@ -7,16 +7,20 @@ const SAVE_KEY_PREFIX = 'AIGAME_SAVE_';
 
 export const storage = {
   /**
-   * 保存游戏数据
-   * @param {number} slot - 存档位编号
+   * 保存游戏数据 (异步接口，适配未来客户端文件系统)
+   * @param {string|number} slot - 存档位编号
    * @param {Object} data - 要保存的数据对象
    */
-  save(slot, data) {
+  async save(slot, data) {
     try {
       const saveData = {
         timestamp: Date.now(),
         data: data
       };
+      
+      // 未来如果转为客户端，只需在此处替换为文件写入逻辑
+      // if (window.__TAURI__) { await writeTextFile(...) }
+      
       localStorage.setItem(`${SAVE_KEY_PREFIX}${slot}`, JSON.stringify(saveData));
       return true;
     } catch (e) {
@@ -26,12 +30,13 @@ export const storage = {
   },
 
   /**
-   * 读取游戏数据
-   * @param {number} slot - 存档位编号
-   * @returns {Object|null}
+   * 读取游戏数据 (异步接口)
+   * @param {string|number} slot - 存档位编号
+   * @returns {Promise<Object|null>}
    */
-  load(slot) {
+  async load(slot) {
     try {
+      // 未来如果转为客户端，只需在此处替换为文件读取逻辑
       const saved = localStorage.getItem(`${SAVE_KEY_PREFIX}${slot}`);
       return saved ? JSON.parse(saved) : null;
     } catch (e) {

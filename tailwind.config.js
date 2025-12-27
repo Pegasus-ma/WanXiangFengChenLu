@@ -6,6 +6,11 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        'ma-shan': ['"Ma Shan Zheng"', 'cursive'],
+        'long-cang': ['"Long Cang"', 'cursive'],
+        'zhi-mang': ['"Zhi Mang Xing"', 'cursive'],
+      },
       colors: {
         game: {
           base: '#1a1a1a',

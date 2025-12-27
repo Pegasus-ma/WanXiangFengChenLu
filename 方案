@@ -43,3 +43,41 @@ AIgame/
 ├── tailwind.config.js      # Tailwind 配置文件
 ├── vite.config.js          # Vite 配置文件
 └── package.json
+
+
+第二版构架
+AIgame/
+├── src/
+│   ├── assets/                 # 静态资源
+│   │   ├── main.css            # 引入 Tailwind CSS，定义全局动画（如 fadeIn）
+│   │   ├── picture/            # 存储主界面背景图等大型艺术资源
+│   │   └── texture/            # 存储水墨笔触、墨点、墨痕等 UI 装饰纹理
+│   ├── components/             # 可复用的 UI 组件（当前逻辑主要在 views 中，建议后续拆分）
+│   │   ├── common/             # [待扩展] 通用按钮、弹窗
+│   │   └── game/               # [待扩展] 物品格子、属性进度条
+│   ├── views/                  # 游戏主要界面（大页面）
+│   │   ├── StartMenu.vue       # 开始界面：实现动态水墨特效及主入口
+│   │   ├── MainGame.vue        # 游玩主界面：实现对话流展示、输入交互及状态简报
+│   │   ├── CharacterCreation.vue # 角色创建：实现五维属性分配、道胎感应、因果重塑
+│   │   ├── Encyclopedia.vue    # 万象百科：实现世界书条目管理、数据导入导出
+│   │   └── WorldSettings.vue   # 世界设置：实现天道预设切换、文字速度与音量调节
+│   ├── store/                  # 数据中心 (Pinia)
+│   │   ├── player.ts           # 玩家大脑：管理五维属性、生命灵力、背包物品、先天因果
+│   │   ├── game.js             # 游戏大脑：管理对话历史、核心 Prompt 组装与 AI 状态
+│   │   ├── settings.js         # 系统大脑：管理音量、文字速度、主题等基础设置
+│   │   ├── database.ts         # 百科大脑：管理世界书条目（NPC、地点、秘闻等）
+│   │   └── presets.ts          # 预设大脑：管理不同世界观下的系统提示词 (System Prompt)
+│   ├── logic/                  # 核心逻辑（纯 JS/TS）
+│   │   └── formulas.js         # 计算公式：封装伤害计算、升级经验、概率判定逻辑
+│   ├── data/                   # 静态数据库（项目特有）
+│   │   ├── backgrounds.ts      # 出身数据：定义各种出身的描述与属性修正
+│   │   ├── items.ts            # 物品数据：定义游戏内基础道具属性
+│   │   └── karmas.ts           # 因果数据：定义先天天赋池及其特殊效果
+│   ├── utils/                  # 工具函数
+│   │   └── storage.js          # 存档工具：封装 LocalStorage 的多档位存取逻辑
+│   ├── App.vue                 # 根组件：负责全局视图切换逻辑（路由分发）
+│   └── main.js                 # 项目入口：初始化 Vue 实例、挂载 Pinia 与全局样式
+├── index.html                  # 网页入口：引入 Google 字体库及挂载点
+├── tailwind.config.js          # Tailwind 配置：定义项目特有的颜色（game-accent等）
+├── vite.config.js              # Vite 配置：定义路径别名 @ 指向 src
+└── package.json                # 项目清单：管理 Vue、Pinia、Tailwind 等依赖

@@ -4,11 +4,24 @@ import StartMenu from './views/StartMenu.vue'
 import MainGame from './views/MainGame.vue'
 import CharacterCreation from './views/CharacterCreation.vue'
 import Encyclopedia from './views/Encyclopedia.vue'
+import WorldSettings from './views/WorldSettings.vue'
 import { usePlayerStore } from './store/player'
+import { useDatabaseStore } from './store/database'
+import { useSettingsStore } from './store/settings'
+import { onMounted } from 'vue'
 
 const currentView = ref('StartMenu')
 const showEncyclopedia = ref(false)
 const player = usePlayerStore()
+const db = useDatabaseStore()
+const settings = useSettingsStore()
+
+onMounted(() => {
+  // 初始化各模块持久化
+  db.init()
+  player.init()
+  settings.init()
+})
 
 const startGame = () => {
   player.resetPlayer()
@@ -55,8 +68,13 @@ const handleOpenCharacter = () => {
         v-if="currentView === 'StartMenu'"
         @start-game="startGame"
         @load-game="handleLoadGame"
-        @open-settings="handleOpenSettings"
+        @open-encyclopedia="toggleEncyclopedia"
+        @open-settings="currentView = 'WorldSettings'"
         @test-mode="startTestMode"
+      />
+      <WorldSettings
+        v-else-if="currentView === 'WorldSettings'"
+        @back="backToMenu"
       />
       <CharacterCreation
         v-else-if="currentView === 'CharacterCreation'"

@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-defineEmits(['start-game', 'load-game', 'open-settings', 'test-mode'])
+defineEmits(['start-game', 'load-game', 'open-encyclopedia', 'open-settings', 'test-mode'])
 
 const inkSpots = ref([])
 // 使用 new URL 动态引入资源，确保 Vite 在开发和打包后都能正确识别路径
@@ -153,11 +153,24 @@ onMounted(() => {
       </button>
 
       <button
-        @click="$emit('open-settings')"
+        @click="$emit('open-encyclopedia')"
         class="group relative flex flex-col items-end translate-x-24 transition-all hover:translate-x-[9px]"
       >
         <div class="flex items-center justify-end">
-          <span class="text-[clamp(1.8rem,5vw,3.5rem)] font-bold tracking-[0.2em] text-[#f9f4dc]/40 group-hover:text-[#2dd4bf] transition-all duration-300 drop-shadow-lg font-['Ma_Shan_Zheng']">世界万千</span>
+          <span class="text-[clamp(1.8rem,5vw,3.5rem)] font-bold tracking-[0.2em] text-[#f9f4dc]/40 group-hover:text-[#2dd4bf] transition-all duration-300 drop-shadow-lg font-['Ma_Shan_Zheng']">红尘万象</span>
+        </div>
+        <!-- 下划线与副标题 -->
+        <div class="w-0 group-hover:w-full h-[2px] bg-[#2dd4bf] transition-all duration-500 mt-1 relative">
+          <span class="absolute right-0 top-2 opacity-0 group-hover:opacity-100 transition-all duration-500 text-[#2dd4bf] text-lg font-['Long_Cang'] whitespace-nowrap tracking-widest">万象百科</span>
+        </div>
+      </button>
+
+      <button
+        @click="$emit('open-settings')"
+        class="group relative flex flex-col items-end translate-x-32 transition-all hover:translate-x-[15px]"
+      >
+        <div class="flex items-center justify-end">
+          <span class="text-[clamp(1.8rem,5vw,3.5rem)] font-bold tracking-[0.2em] text-[#f9f4dc]/30 group-hover:text-[#2dd4bf] transition-all duration-300 drop-shadow-lg font-['Ma_Shan_Zheng']">天道法则</span>
         </div>
         <!-- 下划线与副标题 -->
         <div class="w-0 group-hover:w-full h-[2px] bg-[#2dd4bf] transition-all duration-500 mt-1 relative">
@@ -166,7 +179,7 @@ onMounted(() => {
       </button>
       <button
         @click="$emit('test-mode')"
-        class="group relative flex flex-col items-end translate-x-32 transition-all hover:translate-x-[15px]"
+        class="group relative flex flex-col items-end translate-x-40 transition-all hover:translate-x-[21px]"
       >
         <div class="flex items-center justify-end">
           <span class="text-[clamp(1.2rem,3vw,2rem)] font-bold tracking-[0.2em] text-red-500/40 group-hover:text-red-500 transition-all duration-300 drop-shadow-lg font-['Ma_Shan_Zheng']">测试者模式</span>

@@ -1,8 +1,16 @@
 import { defineStore } from 'pinia'
+import { storage } from '../utils/storage'
+import { INNATE_KARMA_POOL } from '../data/karmas'
+import { BACKGROUND_POOL } from '../data/backgrounds'
+
+const PLAYER_STORAGE_SLOT = 'player_state'
 
 export interface InventoryItem {
   id: string
   name: string
+  type: '消耗品' | '装备' | '材料' | '任务物品' | '其他'
+  attributes: string // 物品属性描述
+  effect: string     // 物品效果描述
   count: number
   description: string
 }
@@ -21,6 +29,23 @@ export interface Karma {
   name: string
   description: string
   effect: string
+  modifiers?: Partial<PlayerAttributes>
+}
+
+export interface DaoEmbryo {
+  id: string
+  name: string
+  preferredAttributes: string[]
+  anomalies: string[]
+  description: string
+}
+
+export interface Background {
+  id: string
+  name: string
+  description: string
+  modifiers: Partial<PlayerAttributes>
+  initialItems: InventoryItem[]
 }
 
 export interface PlayerState {
@@ -30,8 +55,12 @@ export interface PlayerState {
   gender: string
   
   // 出身信息
-  background: string
-  customBackground: string
+  background: Background | null
+  customBackground: {
+    description: string
+    modifiers: PlayerAttributes
+    initialItems: InventoryItem[]
+  }
   
   // 出身地点
   birthPlace: string
@@ -45,6 +74,9 @@ export interface PlayerState {
   exp: number
   attributes: PlayerAttributes
   
+  // 道胎
+  daoEmbryo: DaoEmbryo | null
+  
   // 先天因果
   selectedKarmas: Karma[]
   availableKarmas: Karma[]
@@ -57,29 +89,17 @@ export interface PlayerState {
   }
 }
 
-// 预设的先天因果池
-const KARMA_POOL: Karma[] = [
-  { id: 'k1', name: '天生神力', description: '力道+5', effect: '初始力道额外增加5点' },
-  { id: 'k2', name: '铜皮铁骨', description: '根骨+5', effect: '初始根骨额外增加5点' },
-  { id: 'k3', name: '通灵之体', description: '灵性+5', effect: '初始灵性额外增加5点' },
-  { id: 'k4', name: '慧眼识珠', description: '神识+5', effect: '初始神识额外增加5点' },
-  { id: 'k5', name: '鸿运当头', description: '气运+5', effect: '初始气运额外增加5点' },
-  { id: 'k6', name: '貌若天仙', description: '魅力+5', effect: '初始魅力额外增加5点' },
-  { id: 'k7', name: '剑心通明', description: '剑法悟性极高', effect: '剑类武器伤害提升10%' },
-  { id: 'k8', name: '药香世家', description: '精通炼丹', effect: '丹药恢复效果提升20%' },
-  { id: 'k9', name: '阵法奇才', description: '精通阵法', effect: '阵法类技能消耗降低15%' },
-  { id: 'k10', name: '天道宠儿', description: '受上天眷顾', effect: '奇遇触发概率提升' },
-  { id: 'k11', name: '杀伐果断', description: '攻击性极强', effect: '暴击率提升5%' },
-  { id: 'k12', name: '不动如山', description: '防御稳固', effect: '受到的伤害降低5%' }
-]
-
 export const usePlayerStore = defineStore('player', {
   state: (): PlayerState => ({
     name: '',
     age: 18,
     gender: '',
-    background: '',
-    customBackground: '',
+    background: null,
+    customBackground: {
+      description: '',
+      modifiers: { strength: 0, constitution: 0, spirituality: 0, perception: 0, luck: 0, charisma: 0 },
+      initialItems: []
+    },
     birthPlace: '',
     hp: 100,
     maxHp: 100,
@@ -88,17 +108,26 @@ export const usePlayerStore = defineStore('player', {
     level: 1,
     exp: 0,
     attributes: {
-      strength: 0,
-      constitution: 0,
-      spirituality: 0,
-      perception: 0,
-      luck: 0,
-      charisma: 0
+      strength: 5,
+      constitution: 5,
+      spirituality: 5,
+      perception: 5,
+      luck: 5,
+      charisma: 5
     },
+    daoEmbryo: null,
     selectedKarmas: [],
     availableKarmas: [],
     inventory: [
-      { id: 'potion_01', name: '初级生命药水', count: 3, description: '恢复20点生命值' }
+      { 
+        id: 'potion_01', 
+        name: '初级生命药水', 
+        type: '消耗品',
+        attributes: '生命恢复',
+        effect: '恢复20点生命值',
+        count: 3, 
+        description: '常见的红色药水，散发着淡淡的草药味。' 
+      }
     ],
     equipment: {
       weapon: null,
@@ -109,10 +138,21 @@ export const usePlayerStore = defineStore('player', {
   getters: {
     isAlive: (state) => state.hp > 0,
     hpPercentage: (state) => (state.hp / state.maxHp) * 100,
-    finalBackground: (state) => state.background === '自定义' ? state.customBackground : state.background
+    finalBackgroundName: (state) => state.background ? state.background.name : '自定义',
+    finalBackgroundDescription: (state) => state.background ? state.background.description : state.customBackground.description
   },
   
   actions: {
+    async init() {
+      const saved = await storage.load(PLAYER_STORAGE_SLOT as any) as unknown as { data: PlayerState } | null
+      if (saved && saved.data) {
+        this.$patch(saved.data)
+      }
+      
+      this.$subscribe((_mutation, state) => {
+        storage.save(PLAYER_STORAGE_SLOT as any, state)
+      })
+    },
     updateHp(amount: number) {
       this.hp = Math.max(0, Math.min(this.maxHp, this.hp + amount))
     },
@@ -137,8 +177,12 @@ export const usePlayerStore = defineStore('player', {
       this.name = ''
       this.age = 18
       this.gender = ''
-      this.background = ''
-      this.customBackground = ''
+      this.background = null
+      this.customBackground = {
+        description: '',
+        modifiers: { strength: 0, constitution: 0, spirituality: 0, perception: 0, luck: 0, charisma: 0 },
+        initialItems: []
+      }
       this.birthPlace = ''
       this.hp = 100
       this.maxHp = 100
@@ -147,21 +191,21 @@ export const usePlayerStore = defineStore('player', {
       this.level = 1
       this.exp = 0
       this.attributes = {
-        strength: 0,
-        constitution: 0,
-        spirituality: 0,
-        perception: 0,
-        luck: 0,
-        charisma: 0
+        strength: 5,
+        constitution: 5,
+        spirituality: 5,
+        perception: 5,
+        luck: 5,
+        charisma: 5
       }
+      this.daoEmbryo = null
       this.selectedKarmas = []
       this.refreshKarmas()
     },
-    randomizeAttributes(totalPoints: number = 40) {
+    randomizeAttributes(totalPoints: number = 50) {
       const attrs = ['strength', 'constitution', 'spirituality', 'perception', 'luck', 'charisma'] as const;
-      attrs.forEach(attr => this.attributes[attr] = 0);
+      attrs.forEach(attr => this.attributes[attr] = 5);
       
-      let remaining = totalPoints;
       for (let i = 0; i < totalPoints; i++) {
         const randomIndex = Math.floor(Math.random() * attrs.length);
         this.attributes[attrs[randomIndex]]++;
@@ -170,7 +214,7 @@ export const usePlayerStore = defineStore('player', {
     refreshKarmas() {
       // 过滤掉已选中的
       const selectedIds = new Set(this.selectedKarmas.map(k => k.id))
-      const pool = KARMA_POOL.filter(k => !selectedIds.has(k.id))
+      const pool = INNATE_KARMA_POOL.filter(k => !selectedIds.has(k.id))
       
       // 随机抽取补齐到6个
       const needed = 6 - this.selectedKarmas.length
