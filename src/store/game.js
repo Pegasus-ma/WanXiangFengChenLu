@@ -8,6 +8,7 @@ export const useGameStore = defineStore('game', {
       { role: 'system', content: '欢迎来到 AI 幻境。这是一个由 AI 驱动的文字冒险游戏...' }
     ],
     currentLocation: '新手村',
+    currentMapLevel: 'world', // 'world' 或 'local'
     isProcessing: false,
     history: []
   }),
@@ -49,10 +50,23 @@ export const useGameStore = defineStore('game', {
     },
 
     addMessage(role, content) {
-      this.messages.push({ role, content })
+      const id = Date.now() + Math.random().toString(36).substr(2, 9)
+      this.messages.push({ id, role, content })
       // 保持历史记录在一定范围内，防止内存占用过大
       if (this.messages.length > 100) {
         this.messages.shift()
+      }
+    },
+    deleteMessage(id) {
+      const index = this.messages.findIndex(m => m.id === id)
+      if (index !== -1) {
+        this.messages.splice(index, 1)
+      }
+    },
+    updateMessage(id, newContent) {
+      const msg = this.messages.find(m => m.id === id)
+      if (msg) {
+        msg.content = newContent
       }
     },
     setProcessing(status) {
